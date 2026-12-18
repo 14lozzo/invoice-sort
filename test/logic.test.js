@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validNif,parseQR,parseText,groups,flagDuplicates,safe} from '../src/logic.js';
+test('Portuguese QR separates issuer and buyer; preserves cents',()=>{let d=parseQR('A:123456789*B:999999990*C:PT*D:FS*E:N*F:20190812*G:FS CDVF/12345*H:CDF7T5HD-12345*N:0.15*O:0.80');assert.equal(d.nif,'123456789');assert.equal(d.buyer,'999999990');assert.equal(d.total,0.8);assert.equal(d.date,'2019-08-12');assert.equal(d.number,'FS CDVF/12345');assert.equal(parseQR('https://example.com'),null)});
+test('Portuguese text and buyer exclusion',()=>{let d=parseText('Ilha Teste Lda.\nNIF: 123456789\nCliente\nNIF: 999999990\nData: 18/12/2026\nFT 2026/18\nTotal a pagar: 1.234,56\nTotal IVA: 120,00','999999990');assert.equal(d.nif,'123456789');assert.equal(d.total,1234.56);assert.equal(d.vat,120);assert.equal(d.date,'2026-12-18');assert.ok(validNif(d.nif))});
+test('NIF groups and unambiguous name fallback',()=>{let d=[{id:'1',nif:'123456789',name:'Ilha Teste, Lda',number:'FT 1/1',total:3,hash:'a'},{id:'2',nif:'123456789',name:'Ilha Teste',number:'FT 1/1',total:3,hash:'b'},{id:'3',name:'ILHA TESTE LDA',total:4}];flagDuplicates(d);assert.equal(d[1].duplicateOf,'1');let gs=groups(d);assert.equal(gs.length,1);assert.equal(gs[0].total,7);assert.equal(safe('../a:b'), '_a_b')});
